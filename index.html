@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>박세윤같은 천재가 되기위한 지식쌓기 로그라이크</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: #000; color: #fff;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", monospace;
+  }
+  button, input {
+    font-family: inherit; color: #fff; background: #000; border: 2px solid #fff; outline: none;
+  }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { background: #fff; color: #000; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .app {
+    width: 100%; height: 100dvh; display: flex; flex-direction: column;
+    padding: 8px 10px; gap: 6px;
+  }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    border: 2px solid #fff; padding: 6px 8px; font-size: 12px; flex-shrink: 0; gap: 6px; flex-wrap: wrap;
+  }
+  .screen { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 6px; }
+  .screen.active { display: flex; }
+
+  .title-screen {
+    justify-content: center; align-items: center; text-align: center;
+    border: 3px solid #fff; padding: 16px; gap: 14px;
+  }
+  .heart { color: #ff2a2a; font-size: 28px; }
+  .title-text { font-size: 20px; font-weight: bold; line-height: 1.35; }
+  .sub-text { color: #bbb; font-size: 12px; }
+  .nick-input { width: 100%; max-width: 300px; padding: 8px 10px; font-size: 16px; text-align: center; }
+  .start-btn { padding: 10px 24px; font-size: 16px; font-weight: bold; background: #fff; color: #000; }
+
+  .intro-overlay {
+    position: fixed; inset: 0; z-index: 99; background: #000;
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 24px; text-align: center; gap: 16px;
+  }
+  .intro-overlay.active { display: flex; }
+  .intro-msg { font-size: 20px; line-height: 1.6; white-space: pre-line; min-height: 70px; }
+
+  .arena {
+    flex: 1; min-height: 110px; border: 2px solid #fff; padding: 8px 10px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .arena-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: bold; gap: 8px; }
+  .arena-mid {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .monster-art { font-size: 34px; }
+  .monster-say { border: 1px solid #fff; padding: 5px 10px; font-size: 12px; max-width: 380px; text-align: center; }
+
+  .quiz-box {
+    flex: 1.4; min-height: 0; border: 2px solid #fff; padding: 8px 10px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+  .q-meta { display: flex; justify-content: space-between; font-size: 12px; color: #7ce8ff; gap: 6px; flex-wrap: wrap; }
+  .q-text { font-size: 15px; font-weight: bold; line-height: 1.35; }
+  .hint-box {
+    display: none; border: 1px dashed #ffd426; color: #ffd426; padding: 4px 8px; font-size: 12px;
+  }
+  .hint-box.show { display: block; }
+  .choices {
+    flex: 1; min-height: 0; overflow-y: auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .choices.single-col {
+    grid-template-columns: 1fr; align-content: center;
+  }
+  .choice-btn {
+    padding: 8px; font-size: 13px; font-weight: bold; text-align: left; min-height: 40px;
+  }
+  .choice-btn.picked {
+    background: #fff; color: #000;
+  }
+  .bet-panel {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .bet-sides {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .bet-controls {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px;
+  }
+  .bet-input {
+    width: 110px; padding: 6px 8px; font-size: 15px;
+  }
+  .action-btn {
+    padding: 7px 14px; font-size: 13px; font-weight: bold;
+  }
+
+  .footer-bar {
+    flex-shrink: 0; border-top: 1px solid #555; padding-top: 6px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 34px;
+  }
+  .msg-text { font-size: 12px; font-weight: bold; flex: 1; }
+  .next-btn { padding: 6px 12px; font-size: 12px; font-weight: bold; display: none; white-space: nowrap; }
+
+  .bottom-bar {
+    flex-shrink: 0; border: 2px solid #fff; padding: 6px 8px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; gap: 6px; flex-wrap: wrap;
+  }
+  .mini-cmds { display: flex; gap: 5px; flex-wrap: wrap; }
+  .mini-btn { padding: 4px 8px; font-size: 12px; font-weight: bold; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.88);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 540px; max-height: 85dvh; overflow-y: auto;
+    background: #000; border: 3px solid #fff; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid #fff; padding-bottom: 6px; font-size: 15px; font-weight: bold;
+  }
+  .shop-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    border: 1px solid #fff; padding: 8px; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <div>
+      <span id="hudWave" style="color:#ff9e44; font-weight:bold;">WAVE 1</span> ·
+      <span id="hudScore" style="color:#7ce8ff;">SCORE 0</span> ·
+      <span id="hudGold" style="color:#ffd426;">GOLD 100G</span>
+    </div>
+    <div id="hudStreak">연속 0</div>
+  </div>
+
+  <div class="screen title-screen active" id="titleScreen">
+    <div class="heart">♥</div>
+    <div class="title-text">박세윤같은 천재가 되기위한 지식쌓기 로그라이크</div>
+    <div class="sub-text">10개 분야 · ★1~★10 · 5웨이브 악마 내기 &amp; 상점 할인 퀴즈</div>
+    <input type="text" id="nickInput" class="nick-input" maxlength="10" value="박세윤" placeholder="닉네임 입력" />
+    <button type="button" class="start-btn" id="startBtn">▶ 입장하기</button>
+  </div>
+
+  <div class="screen" id="battleScreen">
+    <div class="arena">
+      <div class="arena-top">
+        <span id="monName">역사 슬라임</span>
+        <span id="monHp">HP 1/1</span>
+      </div>
+      <div class="arena-mid">
+        <div class="monster-art" id="monArt">👾</div>
+        <div class="monster-say" id="monSay">* 상식을 시험하러 나타났다!</div>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="q-meta">
+        <span id="qField">[역사]</span>
+        <span id="qDiff">난이도: ★☆☆☆☆</span>
+      </div>
+      <div class="q-text" id="qText">문제</div>
+      <div class="hint-box" id="hintBox"></div>
+      <div class="choices" id="choicesBox"></div>
+      <div class="footer-bar">
+        <div class="msg-text" id="msgText">* 정답을 선택하세요!</div>
+        <button type="button" class="next-btn" id="nextBtn">다음으로 ▶</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div>
+        <span id="playerLabel" style="color:#ff2a2a;">♥ 박세윤</span> ·
+        <span id="playerHp" style="color:#39e55c;">HP 100/100</span>
+      </div>
+      <div class="mini-cmds">
+        <button type="button" class="mini-btn" id="bagBtn">[🎒 가방]</button>
+        <button type="button" class="mini-btn" id="shopDirectBtn" style="display:none; color:#ffd426; border-color:#ffd426;">[🛒 상점]</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="intro-overlay" id="introOverlay">
+  <div class="intro-msg" id="introMsg"></div>
+  <div style="color:#777; font-size:12px;">(화면을 누르면 바로 시작)</div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+(function () {
+  const BASE_QUESTIONS = [
+    { field: "역사", diff: 1, q: "고조선 건국 설화에 등장하는 곰이 변신해 환웅과 결혼한 인물은?", opts: ["웅녀", "선덕여왕", "황진이", "단군"], ans: 0, hint: "단군신화의 주인공입니다." },
+    { field: "역사", diff: 2, q: "조선 시대의 왕실 기록과 역사를 편찬하던 관청은?", opts: ["춘추관", "사헌부", "의금부", "호조"], ans: 0, hint: "조선왕조실록과 관련이 깊습니다." },
+    { field: "역사", diff: 4, q: "고려 시대에 몽골의 침입을 물리치기 위해 만든 목판 대장경은?", opts: ["팔만대장경", "직지심체요절", "동의보감", "훈민정음"], ans: 0, hint: "합천 해인사에 보관되어 있습니다." },
+    { field: "역사", diff: 7, q: "조선 영조 때 탕평책의 일환으로 추진된 군역 개혁 법령은?", opts: ["균역법", "대동법", "전세법", "공납법"], ans: 0, hint: "군포를 1년에 1필로 줄였습니다." },
+    { field: "인물", diff: 1, q: "훈민정음을 창제한 조선의 제4대 왕은?", opts: ["세종대왕", "정조", "태종", "성종"], ans: 0, hint: "한글날과 깊은 관련이 있습니다." },
+    { field: "인물", diff: 3, q: "진화론의 기초가 된 '종의 기원'을 저술한 자연학자는?", opts: ["찰스 다윈", "그레고어 멘델", "루이 파스퇴르", "갈릴레오 갈릴레이"], ans: 0, hint: "비글호 항해가 계기가 되었습니다." },
+    { field: "인물", diff: 6, q: "고대 그리스에서 '너 자신을 알라'라는 경구로 유명한 철학자는?", opts: ["소크라테스", "플라톤", "아리스토텔레스", "피타고라스"], ans: 0, hint: "문답법을 사용했습니다." },
+    { field: "인물", diff: 9, q: "수학에서 '페르마의 마지막 정리'를 증명한 수학자는?", opts: ["앤드루 와일즈", "레온하르트 오일러", "카를 프리드리히 가우스", "앨런 튜링"], ans: 0, hint: "1995년에 최종 증명이 발표되었습니다." },
+    { field: "과학", diff: 1, q: "물이 얼음으로 변하는 현상을 무엇이라 할까요?", opts: ["응고", "기화", "승화", "액화"], ans: 0, hint: "액체가 고체가 되는 과정입니다." },
+    { field: "과학", diff: 3, q: "원소 기호 'Au'가 나타내는 금속 원소는?", opts: ["금", "은", "구리", "알루미늄"], ans: 0, hint: "라틴어 Aurum에서 왔습니다." },
+    { field: "과학", diff: 6, q: "빛이 다른 매질로 진행할 때 경계면에서 진행 방향이 꺾이는 현상은?", opts: ["굴절", "간섭", "회절", "편광"], ans: 0, hint: "물컵 속 빨대가 꺾여 보입니다." },
+    { field: "과학", diff: 9, q: "양자역학에서 입자의 위치와 운동량을 동시에 정확히 측정할 수 없다는 원리는?", opts: ["불확정성 원리", "배타 원리", "상보성 원리", "열역학 제2법칙"], ans: 0, hint: "하이젠베르크가 제시했습니다." },
+    { field: "기초 상식", diff: 1, q: "1년은 보통 며칠인가요?", opts: ["365일", "300일", "400일", "350일"], ans: 0, hint: "윤년에는 366일입니다." },
+    { field: "기초 상식", diff: 4, q: "국제 표준 시간(UTC)의 기준이 되는 경도는?", opts: ["본초 자오선", "적도", "날짜변경선", "북회귀선"], ans: 0, hint: "영국 그리니치를 지납니다." },
+    { field: "기초 상식", diff: 7, q: "금융에서 원금과 이자에 다시 이자가 붙는 계산 방식은?", opts: ["복리", "단리", "할인율", "액면가"], ans: 0, hint: "시간이 지날수록 눈덩이처럼 불어납니다." },
+    { field: "기초 상식", diff: 10, q: "한 선택을 함으로써 포기하게 되는 다른 대안 중 가장 큰 가치는?", opts: ["기회비용", "매몰비용", "한계효용", "고정비용"], ans: 0, hint: "이미 쓴 돈인 매몰비용과 다릅니다." },
+    { field: "지리/문화", diff: 1, q: "대한민국의 수도는 어디일까요?", opts: ["서울", "부산", "대구", "인천"], ans: 0, hint: "한강이 흐르는 도시입니다." },
+    { field: "지리/문화", diff: 3, q: "세계에서 면적이 가장 넓은 나라는?", opts: ["러시아", "캐나다", "중국", "미국"], ans: 0, hint: "유럽과 아시아에 걸쳐 있습니다." },
+    { field: "지리/문화", diff: 6, q: "페루 안데스 산맥에 위치한 잉카 문명의 고대 유적 도시는?", opts: ["마추픽추", "앙코르와트", "페트라", "치첸이트사"], ans: 0, hint: "해발 2,400m가 넘는 산등성이에 있습니다." },
+    { field: "지리/문화", diff: 9, q: "세계에서 가장 깊은 해구로 알려진 태평양의 해구는?", opts: ["마리아나 해구", "통가 해구", "필리핀 해구", "푸에르토리코 해구"], ans: 0, hint: "챌린저 해연이 약 11km 깊이에 이릅니다." },
+    { field: "언어/문학", diff: 2, q: "'~처럼, ~같이'를 써서 비유하는 표현법은?", opts: ["직유법", "은유법", "의인법", "과장법"], ans: 0, hint: "직접 연결어를 사용해 비유합니다." },
+    { field: "언어/문학", diff: 5, q: "맞춤법이 올바른 표현은?", opts: ["어떻게 지내세요?", "어떡해 지내세요?", "어떻개 지내세요?", "어떡게 지내세요?"], ans: 0, hint: "'어떻게'는 '어떠하다'가 줄어든 부사입니다." },
+    { field: "언어/문학", diff: 8, q: "문장에서 주어의 동작이나 상태를 풀이하는 성분은?", opts: ["서술어", "목적어", "부사어", "관형어"], ans: 0, hint: "무엇이 '어떠하다', '무엇이다'에 해당합니다." },
+    { field: "예술/음악", diff: 1, q: "피아노 한 옥타브에서 흰 건반 사이에 있는 검은 건반은 몇 개인가요?", opts: ["5개", "7개", "3개", "12개"], ans: 0, hint: "한 옥타브에 검은 건반 5개, 흰 건반 7개가 있습니다." },
+    { field: "예술/음악", diff: 4, q: "레오나르도 다빈치가 그린 대표적인 초상화는?", opts: ["모나리자", "별이 빛나는 밤", "절규", "게르니카"], ans: 0, hint: "루브르 박물관에 소장되어 있습니다." },
+    { field: "예술/음악", diff: 7, q: "도(C)에서 솔(G)까지의 음정 간격은?", opts: ["완전 5도", "장 3도", "완전 4도", "장 6도"], ans: 0, hint: "도-레-미-파-솔로 다섯 번째 음입니다." },
+    { field: "스포츠", diff: 1, q: "축구 경기에서 한 팀이 필드에서 뛰는 기본 선수 수는 골키퍼 포함 몇 명인가요?", opts: ["11명", "5명", "6명", "9명"], ans: 0, hint: "11대 11로 맞붙습니다." },
+    { field: "스포츠", diff: 4, q: "마라톤의 공식 거리는 약 몇 km인가요?", opts: ["42.195km", "10km", "21.0975km", "100km"], ans: 0, hint: "하프 마라톤은 그 절반입니다." },
+    { field: "스포츠", diff: 8, q: "펜싱의 세 종목 중 '베기 공격'까지 유효한 종목은?", opts: ["사브르", "플뢰레", "에페", "세 종목 모두"], ans: 0, hint: "사브르는 찌르기와 베기 모두 득점이 인정됩니다." },
+    { field: "IT/기술", diff: 1, q: "컴퓨터에서 두뇌 역할을 하는 핵심 부품의 약자는?", opts: ["CPU", "USB", "PDF", "HDMI"], ans: 0, hint: "중앙처리장치입니다." },
+    { field: "IT/기술", diff: 3, q: "보안을 강화해 암호화 통신을 하는 웹 프로토콜은?", opts: ["HTTPS", "HTTP", "FTP", "SMTP"], ans: 0, hint: "자물쇠 아이콘과 연결됩니다." },
+    { field: "IT/기술", diff: 6, q: "2진수 1010을 10진수로 바꾸면 얼마일까요?", opts: ["10", "8", "12", "6"], ans: 0, hint: "8 + 0 + 2 + 0 = 10입니다." },
+    { field: "IT/기술", diff: 9, q: "Git에서 변경 이력을 기록하는 기본 단위는?", opts: ["커밋(Commit)", "푸시(Push)", "클론(Clone)", "머지(Merge)"], ans: 0, hint: "작업 내용을 저장소에 기록하는 행위/단위입니다." },
+    { field: "자연/생물", diff: 1, q: "올챙이가 자라서 변하는 동물은?", opts: ["개구리", "도마뱀", "거북이", "도룡뇽"], ans: 0, hint: "양서류의 대표적 변태 과정입니다." },
+    { field: "자연/생물", diff: 4, q: "식물 세포에는 있지만 동물 세포에는 없는 세포 소기관은?", opts: ["세포벽", "미토콘드리아", "세포막", "핵"], ans: 0, hint: "식물 세포의 모양을 단단히 유지해 줍니다." },
+    { field: "자연/생물", diff: 7, q: "인간 체내에서 혈당을 낮추는 호르몬은?", opts: ["인슐린", "글루카곤", "아드레날린", "멜라토닌"], ans: 0, hint: "이자(췌장)에서 분비됩니다." },
+    { field: "자연/생물", diff: 10, q: "신경 세포에서 신호가 다음 뉴런으로 전달되는 접합 부위는?", opts: ["시냅스", "수상돌기", "축삭돌기", "미엘린 수초"], ans: 0, hint: "신경전달물질이 분비되는 연결 틈입니다." }
+  ];
+
+  const BANK = [];
+  for (let i = 0; i < 30; i++) {
+    BASE_QUESTIONS.forEach((item, idx) => {
+      BANK.push({
+        id: i * 100 + idx + 1,
+        field: item.field,
+        diff: item.diff,
+        q: i === 0 ? item.q : `${item.q} (세트 ${i + 1})`,
+        opts: item.opts.slice(),
+        ans: item.ans,
+        hint: item.hint
+      });
+    });
+  }
+
+  let wave = 1, score = 0, gold = 100, hp = 100, maxHp = 100, streak = 0;
+  let nickname = "박세윤";
+  let currentQ = null, answered = false, introTimer = null;
+  let mode = "battle"; // "battle" | "devil" | "shopQuiz"
+  let nextAction = "nextWave"; // "nextWave" | "sameBattle" | "toShopQuiz" | "nextShopQ" | "openShop" | "restart"
+  let devilSide = null;
+  let shopCount = 0, shopCorrect = 0, shopDiscount = 0, shopField = "기초 상식";
+  let hintUsed = false;
+  const inv = { potion: 1, hint: 1, reroll: 1 };
+  const usedIds = new Set();
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function pickQuestion(minD, maxD, fixedField) {
+    let pool = BANK.filter(q => {
+      if (usedIds.has(q.id)) return false;
+      if (fixedField && q.field !== fixedField) return false;
+      return q.diff >= minD && q.diff <= maxD;
+    });
+    if (!pool.length) pool = BANK.filter(q => !usedIds.has(q.id) && (!fixedField || q.field === fixedField));
+    if (!pool.length) pool = BANK.filter(q => !usedIds.has(q.id));
+    if (!pool.length) { usedIds.clear(); pool = BANK; }
+
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    usedIds.add(picked.id);
+
+    const paired = picked.opts.map((t, idx) => ({ t, ok: idx === picked.ans }));
+    const shuf = shuffle(paired);
+    return {
+      field: picked.field,
+      diff: picked.diff,
+      q: picked.q,
+      opts: shuf.map(x => x.t),
+      ans: shuf.findIndex(x => x.ok),
+      hint: picked.hint
+    };
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = "WAVE " + wave;
+    document.getElementById("hudScore").textContent = "SCORE " + score;
+    document.getElementById("hudGold").textContent = "GOLD " + gold + "G";
+    document.getElementById("hudStreak").textContent = "연속 " + streak;
+    document.getElementById("playerHp").textContent = "HP " + hp + "/" + maxHp;
+  }
+
+  function clearHint() {
+    hintUsed = false;
+    const hb = document.getElementById("hintBox");
+    hb.className = "hint-box";
+    hb.textContent = "";
+  }
+
+  function renderMcqQuestion(q, titleOverride, diffOverride) {
+    answered = false;
+    clearHint();
+    document.getElementById("nextBtn").style.display = "none";
+    document.getElementById("qField").textContent = titleOverride || ("[" + q.field + "]");
+    document.getElementById("qDiff").textContent = diffOverride || ("난이도: " + "★".repeat(q.diff) + "☆".repeat(10 - q.diff));
+    document.getElementById("qText").textContent = q.q;
+
+    const box = document.getElementById("choicesBox");
+    box.className = "choices";
+    box.innerHTML = "";
+    q.opts.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn";
+      btn.dataset.idx = String(idx);
+      btn.textContent = (idx + 1) + ". " + opt;
+      btn.addEventListener("click", function () { handleAnswer(idx); });
+      box.appendChild(btn);
+    });
+  }
+
+  function loadWave() {
+    document.getElementById("shopDirectBtn").style.display = "none";
+
+    // Every 5th wave: Devil coin bet -> 5-question Shop discount challenge
+    if (wave % 5 === 0) {
+      startDevilStage();
+      updateHud();
+      return;
+    }
+
+    mode = "battle";
+    const isBoss = wave % 10 === 0;
+    const minD = Math.min(8, 1 + Math.floor((wave - 1) / 3));
+    const maxD = Math.min(10, minD + 2);
+    currentQ = pickQuestion(minD, maxD, null);
+
+    document.getElementById("monName").textContent = (isBoss ? "[보스] " : "") + currentQ.field + " 수호자";
+    document.getElementById("monHp").textContent = isBoss ? "HP 2/2" : "HP 1/1";
+    document.getElementById("monArt").textContent = isBoss ? "👑" : "👾";
+    document.getElementById("monSay").textContent = isBoss
+      ? "* 여기가 끝이다, " + nickname + "!"
+      : "* " + currentQ.field + " 상식을 시험하러 왔다!";
+
+    renderMcqQuestion(currentQ);
+    document.getElementById("msgText").textContent = "* 정답을 선택하세요!";
+    updateHud();
+  }
+
+  function startDevilStage() {
+    mode = "devil";
+    answered = false;
+    devilSide = null;
+    clearHint();
+    document.getElementById("nextBtn").style.display = "none";
+
+    document.getElementById("monName").textContent = "악마 딜러";
+    document.getElementById("monHp").textContent = "BET";
+    document.getElementById("monArt").textContent = "😈";
+    document.getElementById("monSay").textContent = "* 크크크... 상점 전에 동전 한 판 어때, " + nickname + "?";
+
+    document.getElementById("qField").textContent = "[WAVE " + wave + " · 악마의 동전 내기]";
+    document.getElementById("qDiff").textContent = "승리 시 2배 / 패배 시 베팅금 손실";
+    document.getElementById("qText").textContent = "동전 앞면(HEAD) 또는 뒷면(TAIL)을 고르고 걸 금액을 입력하세요!";
+
+    const defaultBet = Math.min(50, Math.max(0, gold));
+    const box = document.getElementById("choicesBox");
+    box.className = "choices single-col";
+    box.innerHTML = `
+      <div class="bet-panel">
+        <div class="bet-sides">
+          <button type="button" class="choice-btn" id="sideHeadBtn">🪙 앞면 (HEAD)</button>
+          <button type="button" class="choice-btn" id="sideTailBtn">🪙 뒷면 (TAIL)</button>
+        </div>
+        <div class="bet-controls">
+          <span>베팅(보유 ${gold}G):</span>
+          <input type="number" id="betAmountInput" class="bet-input" min="0" max="${gold}" value="${defaultBet}" />
+          <button type="button" class="action-btn" id="betGoBtn">승부!</button>
+          <button type="button" class="action-btn" id="betSkipBtn">패스</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("sideHeadBtn").addEventListener("click", function () {
+      devilSide = "HEAD";
+      this.classList.add("picked");
+      document.getElementById("sideTailBtn").classList.remove("picked");
+    });
+    document.getElementById("sideTailBtn").addEventListener("click", function () {
+      devilSide = "TAIL";
+      this.classList.add("picked");
+      document.getElementById("sideHeadBtn").classList.remove("picked");
+    });
+    document.getElementById("betGoBtn").addEventListener("click", resolveDevilBet);
+    document.getElementById("betSkipBtn").addEventListener("click", function () {
+      nextAction = "toShopQuiz";
+      const nb = document.getElementById("nextBtn");
+      nb.textContent = "상점 5문제 도전 ▶";
+      nb.style.display = "inline-block";
+      document.getElementById("msgText").textContent = "* 내기를 건너뛰고 상점 퀴즈로 향합니다.";
+    });
+    document.getElementById("msgText").textContent = "* 앞면 또는 뒷면을 고른 뒤 승부!를 누르세요.";
+  }
+
+  function resolveDevilBet() {
+    if (answered) return;
+    if (!devilSide) {
+      document.getElementById("msgText").textContent = "* 먼저 앞면 또는 뒷면을 선택하세요!";
+      return;
+    }
+    const raw = parseInt(document.getElementById("betAmountInput").value, 10);
+    let bet = isNaN(raw) ? 0 : raw;
+    if (bet < 0) bet = 0;
+    if (bet > gold) bet = gold;
+
+    answered = true;
+    const flip = Math.random() < 0.5 ? "HEAD" : "TAIL";
+    const win = flip === devilSide;
+    const korSide = flip === "HEAD" ? "앞면" : "뒷면";
+
+    if (bet === 0) {
+      document.getElementById("msgText").textContent = "* 0G 베팅! 동전은 [" + korSide + "]이 나왔습니다.";
+    } else if (win) {
+      gold += bet;
+      score += bet * 2;
+      document.getElementById("msgText").textContent = "동전 [" + korSide + "] 적중! +" + bet + "G 획득!";
+    } else {
+      gold = Math.max(0, gold - bet);
+      document.getElementById("msgText").textContent = "동전 [" + korSide + "]... 아쉽게 -" + bet + "G 손실!";
+    }
+
+    nextAction = "toShopQuiz";
+    const nb = document.getElementById("nextBtn");
+    nb.textContent = "상점 5문제 도전 ▶";
+    nb.style.display = "inline-block";
+    updateHud();
+  }
+
+  function startShopQuizStage() {
+    mode = "shopQuiz";
+    shopCount = 0;
+    shopCorrect = 0;
+    shopDiscount = 0;
+    shopField = BASE_QUESTIONS[Math.floor(Math.random() * BASE_QUESTIONS.length)].field;
+
+    document.getElementById("monName").textContent = "상점 상인";
+    document.getElementById("monHp").textContent = "5문제";
+    document.getElementById("monArt").textContent = "🛒";
+    document.getElementById("monSay").textContent = "* 5문제를 풀면 1문제당 10%(최대 50%) 할인해 줄게!";
+    document.getElementById("shopDirectBtn").style.display = "inline-block";
+
+    loadNextShopQuestion();
+    updateHud();
+  }
+
+  function loadNextShopQuestion() {
+    currentQ = pickQuestion(3, 10, shopField);
+    const title = "[상점 할인 퀴즈 " + (shopCount + 1) + "/5 · " + currentQ.field + "]";
+    const diffStr = "현재 할인: " + shopDiscount + "% (" + "★".repeat(currentQ.diff) + "☆".repeat(10 - currentQ.diff) + ")";
+    renderMcqQuestion(currentQ, title, diffStr);
+    document.getElementById("msgText").textContent = "* 맞힐 때마다 할인율이 10%씩 올라갑니다!";
+  }
+
+  function handleAnswer(idx) {
+    if (answered) return;
+    answered = true;
+    const nb = document.getElementById("nextBtn");
+    const isRight = idx === currentQ.ans;
+
+    if (mode === "shopQuiz") {
+      shopCount++;
+      if (isRight) {
+        shopCorrect++;
+        shopDiscount = Math.min(50, shopCorrect * 10);
+        streak++;
+        score += 120;
+        document.getElementById("msgText").textContent = "정답! 현재 할인율 " + shopDiscount + "%!";
+      } else {
+        streak = 0;
+        document.getElementById("msgText").textContent = "오답! 정답: " + currentQ.opts[currentQ.ans] + " (할인 " + shopDiscount + "%)";
+      }
+
+      if (shopCount < 5) {
+        nextAction = "nextShopQ";
+        nb.textContent = "다음 상점 문제 ▶";
+      } else {
+        nextAction = "openShop";
+        nb.textContent = "상점 입장 (" + shopDiscount + "% 할인) ▶";
+      }
+      nb.style.display = "inline-block";
+      updateHud();
+      return;
+    }
+
+    if (isRight) {
+      streak++;
+      const gainScore = 100 + currentQ.diff * 30;
+      const gainGold = 20 + currentQ.diff * 5;
+      score += gainScore;
+      gold += gainGold;
+      if (wave % 10 === 0) {
+        hp = maxHp;
+        document.getElementById("monHp").textContent = "HP 0/2";
+        document.getElementById("msgText").textContent = "보스 격파! HP 100% 회복! +" + gainScore + "점, +" + gainGold + "G!";
+      } else {
+        document.getElementById("monHp").textContent = "HP 0/1";
+        document.getElementById("msgText").textContent = "정답! +" + gainScore + "점, +" + gainGold + "G!";
+      }
+      nextAction = "nextWave";
+      nb.textContent = "다음으로 ▶";
+      nb.style.display = "inline-block";
+    } else {
+      streak = 0;
+      hp = Math.max(0, hp - 20);
+      document.getElementById("msgText").textContent = "오답! -20 HP! 정답: " + currentQ.opts[currentQ.ans];
+      if (hp <= 0) {
+        nextAction = "restart";
+        nb.textContent = "다시 시작 ▶";
+      } else {
+        nextAction = "nextWave";
+        nb.textContent = "다음으로 ▶";
+      }
+      nb.style.display = "inline-block";
+    }
+    updateHud();
+  }
+
+  function discPrice(base) {
+    return Math.max(5, Math.round(base * (1 - shopDiscount / 100)));
+  }
+
+  function openShopModal() {
+    const pCost = discPrice(50);
+    const hCost = discPrice(40);
+    const rCost = discPrice(45);
+    const mCost = discPrice(80);
+
+    const card = document.getElementById("modalCard");
+    card.innerHTML = `
+      <div class="modal-head">
+        <span>🛒 상점 (${shopDiscount}% 할인 · 보유 ${gold}G)</span>
+        <button type="button" class="mini-btn" id="closeShopNextBtn">다음 웨이브 ▶</button>
+      </div>
+      <div class="shop-row">
+        <div><b>HP 회복 물약</b> (보유 ${inv.potion}개)<br><span style="color:#bbb;font-size:12px;">체력 +35 회복</span></div>
+        <button type="button" class="mini-btn" id="buyPotionBtn">${pCost}G</button>
+      </div>
+      <div class="shop-row">
+        <div><b>힌트 보기권</b> (보유 ${inv.hint}개)<br><span style="color:#bbb;font-size:12px;">현재 문제 단서 표시</span></div>
+        <button type="button" class="mini-btn" id="buyHintBtn">${hCost}G</button>
+      </div>
+      <div class="shop-row">
+        <div><b>문제 변경권</b> (보유 ${inv.reroll}개)<br><span style="color:#bbb;font-size:12px;">다른 문제로 교체</span></div>
+        <button type="button" class="mini-btn" id="buyRerollBtn">${rCost}G</button>
+      </div>
+      <div class="shop-row">
+        <div><b>최대 체력 +20</b> (현재 최대 ${maxHp})<br><span style="color:#bbb;font-size:12px;">최대 HP 및 현재 HP +20</span></div>
+        <button type="button" class="mini-btn" id="buyMaxHpBtn">${mCost}G</button>
+      </div>
+    `;
+    document.getElementById("modalBackdrop").classList.add("active");
+
+    document.getElementById("buyPotionBtn").addEventListener("click", function () {
+      if (gold < pCost) return;
+      gold -= pCost; inv.potion++; updateHud(); openShopModal();
+    });
+    document.getElementById("buyHintBtn").addEventListener("click", function () {
+      if (gold < hCost) return;
+      gold -= hCost; inv.hint++; updateHud(); openShopModal();
+    });
+    document.getElementById("buyRerollBtn").addEventListener("click", function () {
+      if (gold < rCost) return;
+      gold -= rCost; inv.reroll++; updateHud(); openShopModal();
+    });
+    document.getElementById("buyMaxHpBtn").addEventListener("click", function () {
+      if (gold < mCost) return;
+      gold -= mCost; maxHp += 20; hp += 20; updateHud(); openShopModal();
+    });
+    document.getElementById("closeShopNextBtn").addEventListener("click", function () {
+      document.getElementById("modalBackdrop").classList.remove("active");
+      wave++;
+      loadWave();
+    });
+  }
+
+  function openBagModal() {
+    if (answered || mode === "devil" || !currentQ) return;
+    const card = document.getElementById("modalCard");
+    card.innerHTML = `
+      <div class="modal-head">
+        <span>🎒 아이템 가방</span>
+        <button type="button" class="mini-btn" id="closeBagBtn">닫기</button>
+      </div>
+      <div class="shop-row">
+        <div><b>HP 회복 물약</b> (${inv.potion}개) — HP +35</div>
+        <button type="button" class="mini-btn" id="usePotionBtn" ${inv.potion <= 0 ? "disabled" : ""}>사용</button>
+      </div>
+      <div class="shop-row">
+        <div><b>힌트 보기권</b> (${inv.hint}개) — 단서 확인</div>
+        <button type="button" class="mini-btn" id="useHintBtn" ${inv.hint <= 0 || hintUsed ? "disabled" : ""}>사용</button>
+      </div>
+      <div class="shop-row">
+        <div><b>문제 변경권</b> (${inv.reroll}개) — 새 문제 출제</div>
+        <button type="button" class="mini-btn" id="useRerollBtn" ${inv.reroll <= 0 ? "disabled" : ""}>사용</button>
+      </div>
+    `;
+    document.getElementById("modalBackdrop").classList.add("active");
+
+    document.getElementById("closeBagBtn").addEventListener("click", function () {
+      document.getElementById("modalBackdrop").classList.remove("active");
+    });
+    document.getElementById("usePotionBtn").addEventListener("click", function () {
+      if (inv.potion <= 0) return;
+      inv.potion--;
+      hp = Math.min(maxHp, hp + 35);
+      updateHud();
+      document.getElementById("modalBackdrop").classList.remove("active");
+      document.getElementById("msgText").textContent = "* 물약으로 HP를 35 회복했습니다!";
+    });
+    document.getElementById("useHintBtn").addEventListener("click", function () {
+      if (inv.hint <= 0 || hintUsed) return;
+      inv.hint--;
+      hintUsed = true;
+      const hb = document.getElementById("hintBox");
+      hb.textContent = "💡 힌트: " + (currentQ.hint || "집중해서 조건을 보세요!");
+      hb.classList.add("show");
+      document.getElementById("modalBackdrop").classList.remove("active");
+    });
+    document.getElementById("useRerollBtn").addEventListener("click", function () {
+      if (inv.reroll <= 0) return;
+      inv.reroll--;
+      currentQ = pickQuestion(1, 10, mode === "shopQuiz" ? shopField : null);
+      document.getElementById("modalBackdrop").classList.remove("active");
+      if (mode === "shopQuiz") {
+        const title = "[상점 할인 퀴즈 " + (shopCount + 1) + "/5 · " + currentQ.field + "]";
+        const diffStr = "현재 할인: " + shopDiscount + "% (" + "★".repeat(currentQ.diff) + "☆".repeat(10 - currentQ.diff) + ")";
+        renderMcqQuestion(currentQ, title, diffStr);
+      } else {
+        renderMcqQuestion(currentQ);
+      }
+      document.getElementById("msgText").textContent = "* 새 문제로 교체했습니다!";
+    });
+  }
+
+  function enterBattleDirectly() {
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    document.getElementById("introOverlay").classList.remove("active");
+    document.getElementById("titleScreen").classList.remove("active");
+    document.getElementById("battleScreen").classList.add("active");
+    loadWave();
+  }
+
+  function onStartClick() {
+    const val = (document.getElementById("nickInput").value || "").trim();
+    nickname = val || "박세윤";
+    document.getElementById("playerLabel").textContent = "♥ " + nickname;
+
+    const line = nickname + "은(는) 상식을 찾으러\n던전으로 들어갑니다..";
+    const overlay = document.getElementById("introOverlay");
+    const msg = document.getElementById("introMsg");
+    msg.textContent = "";
+    overlay.classList.add("active");
+
+    let i = 0;
+    function step() {
+      if (i <= line.length) {
+        msg.textContent = line.slice(0, i);
+        i++;
+        introTimer = setTimeout(step, 40);
+      } else {
+        introTimer = setTimeout(enterBattleDirectly, 700);
+      }
+    }
+    step();
+  }
+
+  document.getElementById("startBtn").addEventListener("click", onStartClick);
+  document.getElementById("introOverlay").addEventListener("click", enterBattleDirectly);
+  document.getElementById("bagBtn").addEventListener("click", openBagModal);
+  document.getElementById("shopDirectBtn").addEventListener("click", openShopModal);
+  document.getElementById("nextBtn").addEventListener("click", function () {
+    this.style.display = "none";
+    if (nextAction === "restart") {
+      wave = 1; score = 0; gold = 100; hp = 100; maxHp = 100; streak = 0;
+      inv.potion = 1; inv.hint = 1; inv.reroll = 1;
+      loadWave();
+    } else if (nextAction === "toShopQuiz") {
+      startShopQuizStage();
+    } else if (nextAction === "nextShopQ") {
+      answered = false;
+      loadNextShopQuestion();
+    } else if (nextAction === "openShop") {
+      openShopModal();
+    } else {
+      wave++;
+      loadWave();
+    }
+  });
+})();
+</script>
+</body>
+</html>
